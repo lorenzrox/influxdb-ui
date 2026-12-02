@@ -1,54 +1,54 @@
 // Libraries
-import {Dispatch} from 'redux'
-import {push, RouterAction} from 'connected-react-router'
-import {normalize} from 'normalizr'
+import { push, RouterAction } from 'connected-react-router'
+import { normalize } from 'normalizr'
+import { Dispatch } from 'redux'
 
 // APIs
-import {getErrorMessage} from 'src/utils/api'
 import * as api from 'src/client'
+import { getErrorMessage } from 'src/utils/api'
 
 // Constants
-import {CLOUD} from 'src/shared/constants'
+import { CLOUD } from 'src/shared/constants'
 
 // Actions
-import {notify} from 'src/shared/actions/notifications'
 import {
   Action,
-  setOrgs,
   addOrg,
-  removeOrg,
   editOrg,
+  removeOrg,
+  setOrgs,
 } from 'src/organizations/actions/creators'
+import { notify } from 'src/shared/actions/notifications'
 
 import {
-  orgCreateSuccess,
-  orgCreateFailed,
-  bucketCreateSuccess,
   bucketCreateFailed,
-  orgEditSuccess,
+  bucketCreateSuccess,
+  orgCreateFailed,
+  orgCreateSuccess,
   orgEditFailed,
-  orgRenameSuccess,
+  orgEditSuccess,
   orgRenameFailed,
+  orgRenameSuccess,
 } from 'src/shared/copy/notifications'
 
-import {gaEvent} from 'src/cloud/utils/reporting'
+import { gaEvent } from 'src/cloud/utils/reporting'
 
-import {getOrg} from 'src/organizations/selectors'
+import { getOrg } from 'src/organizations/selectors'
 
-import {patchOrg} from 'src/client/unityRoutes'
+import { patchOrg } from 'src/client/unityRoutes'
 
 // Schemas
-import {orgSchema, arrayOfOrgs} from 'src/schemas'
+import { arrayOfOrgs, orgSchema } from 'src/schemas'
 
 // Types
 import {
-  Organization,
-  RemoteDataState,
-  NotificationAction,
-  Bucket,
   AppThunk,
-  OrgEntities,
+  Bucket,
   GetState,
+  NotificationAction,
+  Organization,
+  OrgEntities,
+  RemoteDataState,
 } from 'src/types'
 
 export const getOrganizations =
@@ -60,13 +60,33 @@ export const getOrganizations =
     try {
       dispatch(setOrgs(RemoteDataState.Loading))
 
-      const resp = await api.getOrgs({})
+      const pageSize = 100
 
-      if (resp.status !== 200) {
-        throw new Error(resp.data.message)
+      let offset = 0
+      let orgs: Organization[] = []
+
+      while (true) {
+        const resp = await api.getOrgs({ 
+          query: {
+            limit: pageSize,
+            offset,
+          }
+        })
+
+        if (resp.status !== 200) {
+          throw new Error(resp.data.message)
+        }
+
+        const page = resp.data.orgs || []
+
+        orgs.push(...page)
+
+        if (page.length < pageSize) {
+          break
+        }
+
+        offset += pageSize
       }
-
-      const {orgs} = resp.data
 
       const organizations = normalize<Organization, OrgEntities, string[]>(
         orgs,

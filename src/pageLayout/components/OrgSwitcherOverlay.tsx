@@ -1,11 +1,12 @@
 // Libraries
-import React, {FC} from 'react'
+import React, {FC, useState} from 'react'
 import {connect} from 'react-redux'
 
 // Components
 import {Overlay, Sort} from '@influxdata/clockface'
 import OrgSwitcherItem from 'src/pageLayout/components/OrgSwitcherItem'
 import SortingHat from 'src/shared/components/sorting_hat/SortingHat'
+import {SearchWidget} from 'src/shared/components/search_widget/SearchWidget'
 
 // Types
 import {AppState, Organization, ResourceType} from 'src/types'
@@ -25,7 +26,13 @@ interface StateProps {
 
 type Props = ComponentProps & StateProps
 
-const OrgSwitcherOverlay: FC<Props> = ({orgs, onClose, currentOrg}) => {
+export const OrgSwitcherOverlay: FC<Props> = ({orgs, onClose, currentOrg}) => {
+  const [searchTerm, setSearchTerm] = useState('')
+  const normalizedSearch = searchTerm.trimStart().toLocaleLowerCase()
+  const filteredOrgs = orgs.filter(org =>
+    org.name.toLocaleLowerCase().includes(normalizedSearch)
+  )
+
   return (
     <Overlay.Container maxWidth={500}>
       <Overlay.Header
@@ -35,20 +42,36 @@ const OrgSwitcherOverlay: FC<Props> = ({orgs, onClose, currentOrg}) => {
       />
       <Overlay.Body>
         <p className="org-switcher--prompt">Choose an organization</p>
-        <SortingHat list={orgs} sortKey="name" direction={Sort.Ascending}>
-          {sortedOrgs => (
-            <div className="org-switcher--list">
-              {sortedOrgs.map(org => (
-                <OrgSwitcherItem
-                  key={org.id}
-                  orgID={org.id}
-                  orgName={org.name}
-                  selected={org.id === currentOrg.id}
-                  onDismiss={onClose}
-                />
-              ))}
-            </div>
-          )}
+        <div className="org-switcher--search">
+          <SearchWidget
+            placeholderText="Search organizations"
+            searchTerm={searchTerm}
+            onSearch={setSearchTerm}
+            testID="org-switcher--search"
+          />
+        </div>
+        <SortingHat
+          list={filteredOrgs}
+          sortKey="name"
+          direction={Sort.Ascending}
+        >
+          {sortedOrgs =>
+            sortedOrgs.length ? (
+              <ul className="org-switcher--list">
+                {sortedOrgs.map(org => (
+                  <OrgSwitcherItem
+                    key={org.id}
+                    orgID={org.id}
+                    orgName={org.name}
+                    selected={org.id === currentOrg.id}
+                    onDismiss={onClose}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="org-switcher--empty">No organizations found</p>
+            )
+          }
         </SortingHat>
       </Overlay.Body>
     </Overlay.Container>

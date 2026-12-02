@@ -1,13 +1,16 @@
 const pathDev = require('path')
 const mergeDev = require('webpack-merge').merge
 const commonDev = require('./webpack.common.ts')
-const PORT = parseInt(process.env.PORT, 10) || 8080
-const PUBLIC = process.env.PUBLIC || undefined
+const PORT = parseInt(process.env.PORT as string, 10) || 8080
+const PUBLIC = /^https?:\/\//i.test(process.env.PUBLIC || '')
+  ? process.env.PUBLIC
+  : undefined
 const BASE_PATH_DEV = require('./src/utils/env.ts').BASE_PATH
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
 
 module.exports = mergeDev(commonDev, {
   mode: 'development',
+  target: 'web',
   devtool: 'eval-cheap-module-source-map',
   output: {
     path: pathDev.join(__dirname, 'build'),
@@ -25,14 +28,15 @@ module.exports = mergeDev(commonDev, {
   devServer: {
     hot: false,
     historyApiFallback: true,
-    proxy: {
-      '/api/v2': 'http://localhost:8086',
-      '/debug/flush': 'http://localhost:8086',
-      '/debug/provision': 'http://localhost:8086',
-      '/oauth': 'http://localhost:8086',
-      '/health': 'http://localhost:8086',
-    },
-    allowedHosts: 'all',
+    // Converted proxy to an array format to match webpack-dev-server API schema
+    proxy: [
+      {
+        context: ['/api/v2', '/debug/flush', '/debug/provision', '/oauth', '/health'],
+        target: 'http://localhost:8086',
+        changeOrigin: true,
+      },
+    ],
+    allowedHosts: ['all'],
     host: '0.0.0.0',
     port: PORT,
     devMiddleware: {

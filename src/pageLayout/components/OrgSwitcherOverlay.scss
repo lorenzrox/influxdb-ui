@@ -2,6 +2,20 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.org-switcher--search {
+  margin: $cf-space-s 0;
+}
+
+.org-switcher--empty {
+  text-align: center;
+  color: $cf-grey-45;
 }
 
 .org-switcher--prompt {
