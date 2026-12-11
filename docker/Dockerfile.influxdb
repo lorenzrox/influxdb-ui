@@ -1,0 +1,23 @@
+FROM node:lts-alpine AS ui
+WORKDIR /repo/ui
+COPY . .
+RUN apk add --no-cache git && npm install -g yarn@1.22.22
+ENV NODE_ENV=production UI_SHA=local UI_RUNTIME_CONFIG=true
+RUN yarn install --frozen-lockfile --production=false && \
+    yarn generate && \
+    yarn webpack --config webpack.prod.ts && \
+    mv build/index.html build/index.template.html
+
+FROM golang:1.24-alpine AS config
+WORKDIR /src
+COPY docker/ui-config/main.go .
+RUN CGO_ENABLED=0 go build -o /ui-config main.go
+
+FROM influxdb:2.10.1
+COPY --from=ui /repo/ui/build /usr/share/influxdb-ui
+COPY --from=config /ui-config /usr/local/bin/ui-config
+COPY docker/influxdb-entrypoint.sh /usr/local/bin/ui-entrypoint.sh
+RUN chmod 755 /usr/local/bin/ui-entrypoint.sh
+ENV INFLUXD_ASSETS_PATH=/usr/share/influxdb-ui
+ENTRYPOINT ["/usr/local/bin/ui-entrypoint.sh"]
+CMD ["influxd"]

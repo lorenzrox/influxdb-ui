@@ -11,6 +11,10 @@ declare global {
   let monaco: MonacoType
   let MonacoEnvironment: MonacoEnvironmentType | undefined
   interface Window {
+    __INFLUX_UI_CONFIG__?: {
+      basePath: string
+      apiBasePath: string
+    }
     monaco: MonacoType
     MonacoEnvironment?: MonacoEnvironmentType
     Z: ZuoraClient

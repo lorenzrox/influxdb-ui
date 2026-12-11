@@ -63,6 +63,94 @@ Unit tests can be run via command line with `yarn test`, from within the `/ui` d
     1. the same login/password pair should work.
     1. **CAVEAT**: live reload does not work, so you need to refresh the browser page.
 
+### InfluxDB image with runtime UI configuration
+
+`docker/Dockerfile.influxdb` builds one UI and installs it into an image based
+on `influxdb:2.10.1`. The official InfluxDB entrypoint, initialization and data
+volumes are retained. For example:
+
+```yaml
+services:
+  influxdb:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.influxdb
+    environment:
+      UI_BASE_PATH: /influxdb
+      UI_API_BASE_PATH: /influxdb
+    ports:
+      - "127.0.0.1:8086:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+      - influxdb-config:/etc/influxdb2
+volumes:
+  influxdb-data:
+  influxdb-config:
+```
+
+Changing the environment requires recreating the container, not rebuilding the
+image. Both paths default to `/`; if `UI_API_BASE_PATH` is unset, it defaults to
+`UI_BASE_PATH`. Paths must start with `/` and contain only simple URL path
+segments. The container validates its settings at startup and requires a writable
+container filesystem for generating its HTML. Do not override
+`INFLUXD_ASSETS_PATH`.
+
+InfluxDB itself serves assets and APIs at `/`. For a subpath, the reverse proxy
+must strip the configured prefix before forwarding requests, including
+`/influxdb/api/...`, and redirect `/influxdb` to `/influxdb/`. It must forward
+the SPA routes and static files as well as APIs, and preserve the session
+cookie. Configure the proxy not to cache HTML: InfluxDB's asset handler may
+otherwise cache the old configuration after a container restart. The proxy must
+allow the service worker's API scope with an appropriate
+`Service-Worker-Allowed` header if `UI_API_BASE_PATH` is outside `UI_BASE_PATH`.
+
+### Isolated OAuth2 Proxy experiment
+
+`docker/sso-test/compose.yaml` runs an isolated InfluxDB, nginx and OAuth2 Proxy
+using the UI image above. InfluxDB's test password and operator token, and the
+proxy cookie secret, are generated in a Docker volume on first startup. Supply
+the existing Keycloak client secret in a local file outside the repository,
+without a trailing newline; do not paste it in chat or commit it. In PowerShell:
+
+```powershell
+$env:OIDC_CLIENT_SECRET_FILE = 'C:\path\outside\repository\client-secret'
+$env:OIDC_AUTO_LOGIN = 'false' # set to 'true' to skip the proxy login page
+docker compose -f docker\sso-test\compose.yaml up --build
+```
+
+Open `http://localhost:18080/influxdb/`. The defaults use issuer
+`https://login.seldom.local/realms/master` and client `selecta-admin-panel`;
+override `OIDC_ISSUER` and `OIDC_CLIENT_ID` if needed. Register
+`http://localhost:18080/influxdb/oauth/callback` in Keycloak. `SSO_TEST_PORT`
+changes the local port and callback, which must also be registered. The proxy
+must trust the Keycloak TLS certificate; install the issuing CA in its trust
+store if it is private. For a private CA, place its PEM certificate (not a
+private key) in `docker/sso-test/certs/keycloak-ca.pem` before startup; this
+directory is ignored by Git. Alternatively set `OIDC_CA_DIR` to a directory
+outside the repository containing `keycloak-ca.pem`, then recreate the stack.
+The test listener is HTTP only: if a browser upgrades the callback to HTTPS,
+the callback will fail. Use HTTP for this localhost-only test; real deployments
+must use HTTPS.
+
+The proxy handles all authentication before serving the UI. With
+`OIDC_AUTO_LOGIN=false`, the login page belongs to OAuth2 Proxy, not InfluxDB.
+Unauthenticated API requests
+receive 401 rather than an HTML redirect. After login the proxy returns to the
+UI root. nginx injects a small browser script into the UI: it sends logout to
+OAuth2 Proxy and reloads the page when the proxy reports an expired session.
+Logging out also requests termination of the Keycloak session, which can log
+the user out of other applications using that session. OAuth2 Proxy logs errors
+from the Keycloak logout request but still clears its own session. API clients
+still receive 401; downloads submitted as forms or through a service worker are
+not redirected.
+
+**Test only:** every Keycloak user accepted by OAuth2 Proxy receives the same
+full InfluxDB operator privileges through a server-side injected token. This is
+not an InfluxDB session or a per-user token exchange. The test listens only on
+localhost, uses HTTP and insecure cookies, and does not restrict Keycloak users
+by group or role. Do not expose it or use it for production. The UI's manual
+InfluxDB login is not available in this configuration.
+
 ## Cypress Testing
 
 **cloud platform**

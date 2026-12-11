@@ -8,7 +8,10 @@
       content="InfluxDB<%= htmlWebpackPlugin.options.titleAdd %> is a time series platform, purpose-built by InfluxData for storing metrics and events, provides real-time visibility into stacks, sensors, and systems."
     />
     <title>InfluxDB<%= htmlWebpackPlugin.options.titleAdd %></title>
-    <base href="/" />
+    <base href="<%= htmlWebpackPlugin.options.runtimeConfig ? '__UI_BASE_PATH__' : '/' %>" />
+    <% if (htmlWebpackPlugin.options.runtimeConfig) { %>
+    <script>window.__INFLUX_UI_CONFIG__ = __UI_RUNTIME_CONFIG__;</script>
+    <% } %>
     <%= htmlWebpackPlugin.options.header %>
   </head>
   <body>

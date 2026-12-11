@@ -3,7 +3,7 @@ import {
   setResponseHandler,
   postSignout,
 } from './generatedRoutes'
-import {getAPIBasepath} from 'src/utils/basepath'
+import {getAPIBasepath, getBasepath} from 'src/utils/basepath'
 
 setRequestHandler((url: string, query: string, init: RequestInit) => {
   return {
@@ -18,7 +18,7 @@ setResponseHandler((status, headers, data) => {
   // influxdb/http/authentication_middleware.go
   if (status === 403 && data.message === 'User is inactive') {
     postSignout({})
-    window.location.href = '/signin'
+    window.location.href = `${getBasepath()}/signin`
   }
 
   return {status, headers, data}

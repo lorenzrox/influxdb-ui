@@ -14,6 +14,7 @@ const {
 } = require('./src/utils/env.ts')
 
 const MONACO_DIR = path.resolve(__dirname, './node_modules/monaco-editor')
+const RUNTIME_CONFIG = process.env.UI_RUNTIME_CONFIG === 'true'
 
 module.exports = {
   mode: 'development',
@@ -140,6 +141,7 @@ module.exports = {
       template: './assets/index.html',
       favicon: './assets/images/favicon.ico',
       inject: 'body',
+      publicPath: RUNTIME_CONFIG ? '' : 'auto',
       minify: {
         collapseWhitespace: true,
         removeComments: true,
@@ -149,6 +151,7 @@ module.exports = {
         useShortDoctype: true,
       },
       base: BASE_PATH.slice(0, -1),
+      runtimeConfig: RUNTIME_CONFIG,
       header: process.env.INJECT_HEADER || '',
       body: process.env.INJECT_BODY || '',
       title: !!process.env.CLOUD_URL ? ' Cloud' : '',

@@ -84,8 +84,12 @@ export const MIN_SIZE = 0
 
 export const VERSION = formatConstant(process.env.npm_package_version)
 export const GIT_SHA = formatConstant(process.env.GIT_SHA)
-export const BASE_PATH = formatConstant(process.env.STATIC_PREFIX)
-export const API_BASE_PATH = formatConstant(process.env.API_PREFIX)
+export const BASE_PATH = formatConstant(
+  window.__INFLUX_UI_CONFIG__?.basePath ?? process.env.STATIC_PREFIX
+)
+export const API_BASE_PATH = formatConstant(
+  window.__INFLUX_UI_CONFIG__?.apiBasePath ?? process.env.API_PREFIX
+)
 export const HONEYBADGER_KEY = formatConstant(process.env.HONEYBADGER_KEY)
 export const HONEYBADGER_ENV = formatConstant(process.env.HONEYBADGER_ENV)
 
