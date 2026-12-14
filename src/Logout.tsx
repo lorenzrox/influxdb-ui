@@ -1,7 +1,6 @@
 // Libraries
 import {FC, useEffect} from 'react'
 import {useDispatch} from 'react-redux'
-import {useHistory} from 'react-router-dom'
 
 // APIs
 import {postSignout} from 'src/client'
@@ -16,9 +15,9 @@ import {
 // Components
 import {reset} from 'src/shared/actions/flags'
 import {isFlagEnabled} from 'src/shared/utils/featureFlag'
+import {getBasepath} from 'src/utils/basepath'
 
 const Logout: FC = () => {
-  const history = useHistory()
   const dispatch = useDispatch()
 
   useEffect(() => {
@@ -50,14 +49,14 @@ const Logout: FC = () => {
           throw new Error(resp.data.message)
         }
 
-        history.push(`/signin`)
+        window.location.href = `${getBasepath()}/signin`
       }
     }
     dispatch(reset())
     dispatch({type: 'USER_LOGGED_OUT'})
 
     handleSignOut()
-  }, [dispatch, history])
+  }, [dispatch])
 
   return null
 }

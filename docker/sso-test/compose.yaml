@@ -69,7 +69,6 @@ services:
       - "127.0.0.1:${SSO_TEST_PORT:-18080}:8080"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./proxy-auth.js:/etc/nginx/proxy-auth.js:ro
       - credentials:/credentials:ro
     depends_on:
       init:

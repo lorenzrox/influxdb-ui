@@ -136,8 +136,9 @@ The proxy handles all authentication before serving the UI. With
 `OIDC_AUTO_LOGIN=false`, the login page belongs to OAuth2 Proxy, not InfluxDB.
 Unauthenticated API requests
 receive 401 rather than an HTML redirect. After login the proxy returns to the
-UI root. nginx injects a small browser script into the UI: it sends logout to
-OAuth2 Proxy and reloads the page when the proxy reports an expired session.
+UI root. nginx routes logout to OAuth2 Proxy, and the UI navigates to its sign-in
+page after logout. If the proxy session expires, reload the page to start
+authentication again; API responses cannot redirect the browser page.
 Logging out also requests termination of the Keycloak session, which can log
 the user out of other applications using that session. OAuth2 Proxy logs errors
 from the Keycloak logout request but still clears its own session. API clients
