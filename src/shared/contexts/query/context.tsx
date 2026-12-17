@@ -165,9 +165,12 @@ const buildQueryRequest = (
 
   const orgID = override?.org || org.id
 
-  const url = `${
-    override?.region || window.location.origin
-  }/api/v2/query?${new URLSearchParams({orgID})}`
+  const region = override?.region
+  const apiBase =
+    region && region !== window.location.origin
+      ? `${region}/`
+      : `${window.location.origin}${API_BASE_PATH || '/'}`
+  const url = `${apiBase}api/v2/query?${new URLSearchParams({orgID})}`
 
   const headers = {
     'Content-Type': 'application/json',
