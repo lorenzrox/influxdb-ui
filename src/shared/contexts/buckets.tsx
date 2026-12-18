@@ -26,6 +26,7 @@ import {
 import {Bucket, BucketEntities, RemoteDataState} from 'src/types'
 import {QueryScope} from 'src/shared/contexts/query'
 import {PipeContext} from 'src/flows/context/pipe'
+import {getRegionAPIBase} from 'src/utils/basepath'
 
 let MeasurementSchemaCreateRequest = null
 if (CLOUD) {
@@ -75,6 +76,7 @@ export const BucketProvider: FC<Props> = ({
   const lastFetch = bucketCache[cacheKey]?.lastFetch ?? 0
   const loading = bucketCache[cacheKey]?.loading ?? RemoteDataState.NotStarted
   const controller = useRef<AbortController>(null)
+  const apiBase = getRegionAPIBase(scope?.region)
 
   useEffect(() => {
     if (controller.current) {
@@ -124,7 +126,7 @@ export const BucketProvider: FC<Props> = ({
     }
 
     fetch(
-      `${scope?.region}/api/v2/buckets?limit=${
+      `${apiBase}api/v2/buckets?limit=${
         CLOUD ? -1 : 100
       }&${new URLSearchParams({orgID: scope?.org})}`,
       {
@@ -221,7 +223,7 @@ export const BucketProvider: FC<Props> = ({
       headers['Authorization'] = `Token ${scope.token}`
     }
 
-    fetch(`${scope?.region}/api/v2/buckets`, {
+    fetch(`${apiBase}api/v2/buckets`, {
       method: 'POST',
       headers,
       body: JSON.stringify(bucket),
@@ -235,7 +237,7 @@ export const BucketProvider: FC<Props> = ({
         return Promise.all(
           schemas.map(schema =>
             fetch(
-              `${scope?.region}/api/v2/buckets/${response.id}/schema/measurements`,
+              `${apiBase}api/v2/buckets/${response.id}/schema/measurements`,
               {
                 method: 'POST',
                 headers,

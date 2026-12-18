@@ -37,6 +37,7 @@ import {DBRP} from 'src/client'
 
 // Utils
 import {addAnnotationToCSV} from 'src/shared/utils/addAnnotationToCSV'
+import {getRegionAPIBase} from 'src/utils/basepath'
 
 interface CancelMap {
   [key: string]: () => void
@@ -165,11 +166,7 @@ const buildQueryRequest = (
 
   const orgID = override?.org || org.id
 
-  const region = override?.region
-  const apiBase =
-    region && region !== window.location.origin
-      ? `${region}/`
-      : `${window.location.origin}${API_BASE_PATH || '/'}`
+  const apiBase = getRegionAPIBase(override?.region)
   const url = `${apiBase}api/v2/query?${new URLSearchParams({orgID})}`
 
   const headers = {

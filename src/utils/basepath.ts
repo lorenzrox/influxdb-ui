@@ -26,6 +26,11 @@ export const getAPIBasepath = () => {
   return API_BASE_PATH.slice(0, -1)
 }
 
+export const getRegionAPIBase = (region?: string) =>
+  region && region !== window.location.origin
+    ? `${region}/`
+    : `${window.location.origin}${API_BASE_PATH || '/'}`
+
 export const stripPrefix = (pathname, basepath = getBasepath()) => {
   if (basepath === '') {
     return pathname
